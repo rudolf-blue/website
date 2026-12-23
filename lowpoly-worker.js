@@ -56,20 +56,21 @@ const jobs = {
 
   async jpeg({scale, quality}) {
     const w = Math.max(1, Math.round(src.width * scale)), h = Math.max(1, Math.round(src.height * scale));
-    const c = scaled[scale] ||= new OffscreenCanvas(w, h);
-    if (!c.done) {
-      const g = c.getContext("2d");
+    if (!scaled[scale]) {
+      const g = new OffscreenCanvas(w, h).getContext("2d");
       g.imageSmoothingQuality = "high";
-      g.drawImage(photo, 0, 0, c.width, c.height);
-      c.done = true;
+      g.drawImage(photo, 0, 0, w, h);
+      scaled[scale] = g.getImageData(0, 0, w, h).data;
     }
-    const blob = await c.convertToBlob({type: "image/jpeg", quality: quality / 100});
+    // convertToBlob gives different sizes in every browser
+    const size = withPixels(scaled[scale], p => mod._jpeg(p, w, h, quality)), at = mod._jpeg_data();
+    const blob = new Blob([mod.HEAPU8.slice(at, at + size)], {type: "image/jpeg"});
     const full = scaled.full ||= new OffscreenCanvas(src.width, src.height);
     const g = full.getContext("2d", {willReadFrequently: true});
     g.imageSmoothingQuality = "high";
     g.drawImage(await createImageBitmap(blob), 0, 0, full.width, full.height);
     const {data} = g.getImageData(0, 0, full.width, full.height);
-    return {blob, size: blob.size, scale, quality, scores: score(data)};
+    return {blob, size, scale, quality, scores: score(data)};
   },
 
   detail({count}) {

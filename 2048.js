@@ -3,6 +3,7 @@ const BG = {0: "#3a3a3a", 2: "#ffffd7", 4: "#ffd7af", 8: "#ffaf87", 16: "#ff875f
   32: "#ff5f5f", 64: "#ff005f", 128: "#ffff87", 256: "#ffff5f", 512: "#ffff00",
   1024: "#ffd700", 2048: "#ffaf00", 4096: "#d7afff",
   8192: "#af87ff", 16384: "#87afff", 32768: "#5fd7ff"};
+const touch = matchMedia("(pointer: coarse)").matches;
 const KEYS = {ArrowUp: "U", ArrowDown: "D", ArrowLeft: "L", ArrowRight: "R"};
 const term = document.getElementById("game");
 
@@ -52,9 +53,14 @@ function canMove() {
   return board.some((v, i) => !v || (i % 4 < 3 && v == board[i + 1]) || (i < 12 && v == board[i + 4]));
 }
 
+function help() {
+  if (!touch) return "Use Arrow Keys to move, Q to quit";
+  return playing ? "Swipe to move, tap to quit" : "Tap to play";
+}
+
 function draw() {
   let s = '\n<b style="color:#00d7d7">  2048 GAME</b>\n  Score: ' + score +
-    "\n\n  Use Arrow Keys to move, Q to quit\n\n";
+    "\n\n  " + help() + "\n\n";
   for (let r = 0; r < 4; r++) {
     const row = board.slice(4 * r, 4 * r + 4);
     const cell = (v, text) => `<span style="background:${BG[v] || "#5fffaf"}">${text.padStart(6)}</span>`;
@@ -127,22 +133,48 @@ net.onmessage = e => {
   else requestAnimationFrame(next);
 };
 
+function play() {
+  clearTimeout(timer);
+  playing = true;
+  term.classList.add("playing");
+  newGame();
+}
+
+function quit() {
+  if (!ready) return;
+  playing = false;
+  term.classList.remove("playing");
+  newGame();
+  ask(true);
+}
+
+function turn(dir) {
+  if (!move(dir)) return;
+  addTile();
+  draw();
+}
+
 term.addEventListener("keydown", e => {
-  if (e.key == "q" && playing && ready) {
-    playing = false;
-    newGame();
-    ask(true);
-  } else if (KEYS[e.key]) {
+  if (e.key == "q" && playing) quit();
+  else if (KEYS[e.key]) {
     e.preventDefault();
-    if (!playing) {
-      clearTimeout(timer);
-      playing = true;
-      newGame();
-    } else if (move(KEYS[e.key])) {
-      addTile();
-      draw();
-    }
+    if (playing) turn(KEYS[e.key]);
+    else play();
   }
+});
+
+let down;
+term.addEventListener("pointerdown", e => {
+  if (e.pointerType == "touch" && e.isPrimary) down = e;
+});
+term.addEventListener("pointercancel", () => down = null);
+term.addEventListener("pointerup", e => {
+  if (!down || e.pointerId != down.pointerId) return;
+  const x = e.clientX - down.clientX, y = e.clientY - down.clientY;
+  const far = Math.max(Math.abs(x), Math.abs(y));
+  down = null;
+  if (far < 10) playing ? quit() : play();
+  else if (playing && far > 20) turn(Math.abs(x) > Math.abs(y) ? (x > 0 ? "R" : "L") : (y > 0 ? "D" : "U"));
 });
 
 newGame();

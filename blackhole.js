@@ -200,10 +200,16 @@ function start() {
     draw();
   }
 
-  screen.addEventListener("mousemove", e => {
-    if (!e.buttons) return;
-    az -= e.movementX * .5;
-    el = Math.max(-85, Math.min(85, el + e.movementY * .5));
+  let from;
+  screen.addEventListener("pointerdown", e => {
+    screen.setPointerCapture(e.pointerId);
+    from = e;
+  });
+  screen.addEventListener("pointermove", e => {
+    if (!e.buttons || e.pointerId != from?.pointerId) return;
+    az -= (e.clientX - from.clientX) * .5;
+    el = Math.max(-85, Math.min(85, el + (e.clientY - from.clientY) * .5));
+    from = e;
   });
   draw();
   requestAnimationFrame(frame);
