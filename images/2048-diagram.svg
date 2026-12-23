@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 805 265" width="805" height="265" font-family="Arial, Helvetica, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#333"/></marker></defs>
+<text x="105" y="24" font-size="17" text-anchor="middle" font-weight="bold" fill="#522d80">Training</text>
+<text x="390" y="24" font-size="17" text-anchor="middle" font-weight="bold" fill="#522d80">N-tuple network</text>
+<text x="665" y="24" font-size="17" text-anchor="middle" font-weight="bold" fill="#522d80">Playing</text>
+<rect x="10" y="45" width="190" height="60" fill="#fff" stroke="#333"/>
+<text x="105.0" y="71.0" font-size="14" text-anchor="middle" >play a game with</text>
+<text x="105.0" y="89.0" font-size="14" text-anchor="middle" >the current network</text>
+<rect x="10" y="195" width="190" height="60" fill="#fff" stroke="#333"/>
+<text x="105.0" y="221.0" font-size="14" text-anchor="middle" >compare its guess to</text>
+<text x="105.0" y="239.0" font-size="14" text-anchor="middle" >what happened next</text>
+<path d="M105 105V193" fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="300" y="45" width="180" height="210" fill="#f6f6f6" stroke="#333"/>
+<rect x="326" y="60" width="32" height="32" fill="#f9c79b" stroke="#999"/>
+<text x="342" y="80" font-size="11" text-anchor="middle" >1024</text>
+<rect x="358" y="60" width="32" height="32" fill="#f9c79b" stroke="#999"/>
+<text x="374" y="80" font-size="11" text-anchor="middle" >512</text>
+<rect x="390" y="60" width="32" height="32" fill="#f9c79b" stroke="#999"/>
+<text x="406" y="80" font-size="11" text-anchor="middle" >256</text>
+<rect x="422" y="60" width="32" height="32" fill="#fff" stroke="#999"/>
+<text x="438" y="80" font-size="11" text-anchor="middle" >128</text>
+<rect x="326" y="92" width="32" height="32" fill="#f9c79b" stroke="#999"/>
+<text x="342" y="112" font-size="11" text-anchor="middle" >8</text>
+<rect x="358" y="92" width="32" height="32" fill="#f9c79b" stroke="#999"/>
+<text x="374" y="112" font-size="11" text-anchor="middle" >16</text>
+<rect x="390" y="92" width="32" height="32" fill="#f9c79b" stroke="#999"/>
+<text x="406" y="112" font-size="11" text-anchor="middle" >32</text>
+<rect x="422" y="92" width="32" height="32" fill="#fff" stroke="#999"/>
+<text x="438" y="112" font-size="11" text-anchor="middle" >64</text>
+<rect x="326" y="124" width="32" height="32" fill="#fff" stroke="#999"/>
+<text x="342" y="144" font-size="11" text-anchor="middle" >4</text>
+<rect x="358" y="124" width="32" height="32" fill="#fff" stroke="#999"/>
+<text x="374" y="144" font-size="11" text-anchor="middle" >2</text>
+<rect x="390" y="124" width="32" height="32" fill="#fff" stroke="#999"/>
+<rect x="422" y="124" width="32" height="32" fill="#fff" stroke="#999"/>
+<text x="438" y="144" font-size="11" text-anchor="middle" >2</text>
+<rect x="326" y="156" width="32" height="32" fill="#fff" stroke="#999"/>
+<rect x="358" y="156" width="32" height="32" fill="#fff" stroke="#999"/>
+<rect x="390" y="156" width="32" height="32" fill="#fff" stroke="#999"/>
+<text x="406" y="176" font-size="11" text-anchor="middle" >2</text>
+<rect x="422" y="156" width="32" height="32" fill="#fff" stroke="#999"/>
+<text x="390" y="213" font-size="13" text-anchor="middle" >looks up 6 tiles at a time</text>
+<text x="390" y="233" font-size="13" text-anchor="middle" >and adds up a score</text>
+<rect x="580" y="45" width="170" height="44" fill="#fff" stroke="#333"/>
+<text x="665.0" y="72.0" font-size="14" text-anchor="middle" >current board</text>
+<rect x="580" y="122" width="170" height="56" fill="#fff" stroke="#333"/>
+<text x="665.0" y="146.0" font-size="14" text-anchor="middle" >expectimax search</text>
+<text x="665.0" y="164.0" font-size="14" text-anchor="middle" >a few moves ahead</text>
+<rect x="580" y="211" width="170" height="44" fill="#fff" stroke="#333"/>
+<text x="665.0" y="238.0" font-size="14" text-anchor="middle" >best move</text>
+<path d="M665 89V120" fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M665 178V209" fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M750 233H775V67H752" fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="790" y="150" font-size="13" text-anchor="middle" transform="rotate(90 790 150)">new tile</text>
+<path d="M300 75H202" fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="250" y="67" font-size="13" text-anchor="middle" >picks moves</text>
+<path d="M200 225H298" fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="250" y="217" font-size="13" text-anchor="middle" >fixes weights</text>
+<path d="M480 150H578" fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="530" y="142" font-size="13" text-anchor="middle" >scores boards</text>
+</svg>

@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agilan Gunalan</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<h1>Agilan Gunalan</h1>
+<p>Computer Science and Data Science at Clemson University, class of 2027</p>
+<p>
+  <a href="#projects">Projects</a> |
+  <a href="#work">Work</a> |
+  <a href="resume.pdf">Resume (PDF)</a> |
+  <a href="https://github.com/rudolf-blue">GitHub</a> |
+  <a href="https://www.linkedin.com/in/agilan-gunalan">LinkedIn</a>
+</p>
+
+<p>Hi, I'm Agilan. I'm a double major in computer science and data science at Clemson, with minors
+in biological sciences, cybersecurity, and artificial intelligence. I'm mostly interested in
+software development, machine learning and bioinformatics.</p>
+
+<p>Most recently I was an engineering program management intern at Honeywell, where I built a
+pipeline that pulls their reporting data together to streamline entry-into-service development and
+reporting. Before that I did two data science co-ops at First Quality, working primarily on
+reporting the first time and machine learning models the second. I've also had two internships on
+campus, one at the Agricultural Service Lab processing soil samples and helping migrate their
+database to MySQL, and one at the Genomics and Bioinformatics Facility taking care of the software
+on Clemson's HPC cluster while supporting researchers. Since 2024, I've also been an employee for
+Clemson's IT Help Desk. Outside of that I mostly write C++ and Rust.</p>
+
+<p>You can email me at <a href="mailto:agilangu@gmail.com">agilangu@gmail.com</a>.</p>
+
+<h2 id="projects">Projects</h2>
+
+<h3>Low poly image generator</h3>
+<p class="date">C++, Metal, CUDA
+(<a href="https://github.com/rudolf-blue/lowpoly-generator">code</a>)</p>
+<p>This turns a photo into a low poly picture. It started off as a (really slow) class project that
+took 19 seconds on a 600x450 photo. I finally ended up rewriting it and after bug-fixes and a lot of
+optimizing got that down to around 6ms with better memory and performance.</p>
+<p><img src="images/lowpoly.gif" width="560" height="420"
+alt="a monarch butterfly photo turning into polygons: edges, points, cells, mesh, final picture"><br>
+<span class="date">Finding the edges to determine where the most visual information is, adding points where the
+triangles are furthest off, generating a Voronoi diagram based off of those points, generating
+polygons from the diagram, then nudging them to match the photo</span></p>
+<p>Most of the points go where Canny finds edges or where the triangles are furthest off from the
+photo to try and preserve as much information as possible. After that it nudges points around to
+lower the color error, then merges triangles that are almost the same color to help reduce size.</p>
+
+<p>I optimized this by profiling it on my M-series Macbook, as well as a PC with an x86 AMD CPU and
+an Nvidia GPU. Most of the time was going to drawing the triangles, since the old code checked every
+pixel in the photo for every triangle and started a new thread for each one. Now it only checks the
+bounding box and parallelized that work between multiple cores and the gpu depending on the input
+size.</p>
+
+<p>I also made Metal and CUDA versions to see when a GPU would actually overtake the cpu
+implementations. On my Mac with 18 cores, it beat a single core once the photo was larger than about
+64x48. Initially that surprised me because I didn't think it would overtake it until much later
+since the L2 cache is shared amongst groups of 6 cores, but waking up the threads only takes about
+0.05 ms, and even a photo that small takes one core about 1 ms. It's also mostly compute-bound, so
+the cores aren't ever really stuck waiting on memory. The GPU passes a single core at around
+256x192, but the break-even against 18 cores doesn't happen until around 2560x1920.</p>
+
+<p>I also tried using it to compress photos just as an exploration. Each triangle can just be stored
+as a list of points and a color, which in certain situations can drastically reduce file size. A
+list of all the polygons for one of the test photos I used was about 90 KB, which came down to 7.4
+KB.</p>
+
+<p>To see if it's any better than JPEG, I decode the low poly file, score it against the original
+photo, then look for the smallest JPEG that gets the same score. It uses five scores since they
+don't always agree and they each score different types of images differently. PSNR measures the
+color error per pixel, SSIM and MS-SSIM compare small patches at multiple zoom levels, GMSD compares
+edges, and VIF estimates how much detail is left.</p>
+
+<p>I ran this on a sample set mostly from the Kodak lossless test set. I found at 0.01 bits per
+pixel (around 1 KB for a 1000x750 photo) the low poly wins out. At 0.02 it only won on 40%, and by
+0.2 it almost never beats out JPEG. PSNR likes low poly the most and GMSD usually likes it the
+least. This is only useful for really tiny files, and even then functionally this is only really
+changing the way the image artifacting shows up. Performance is best on pictures with one or two
+clear subjects in focus, so artwork doesn't usually do that well.</p>
+
+<p>Feel free to try your own picture down here</p>
+<p><input type="file" id="lowpoly-file" accept="image/*" aria-label="photo for low poly"></p>
+<div class="sliders">
+<label><b>Points</b> <input type="range" id="points" min="0" max="100" step="0.1" value="25"> <span></span></label>
+<label><b>File size</b> <input type="range" id="size" min="0" max="100" step="0.1" value="25"> <span></span></label>
+<label><b>JPEG quality</b> <input type="range" id="jpeg-quality" min="0" max="100" step="0.1" value="25"> <span></span></label>
+</div>
+<p><button id="lowpoly-more" disabled>More detail</button>
+<button id="lowpoly-save">Save picture</button>
+<span id="lowpoly-status" class="date" data-text="Low poly is {difference} than a JPEG with similar quality, going by {score}"></span></p>
+<div class="pair">
+<div><canvas id="lowpoly" width="560" height="420"></canvas>
+<span id="lowpoly-size" class="date" data-text="Low poly, {size}, {polygons} polygons" data-detail="More detail, {polygons} polygons"></span></div>
+<div><canvas id="jpeg" width="560" height="420"></canvas>
+<span id="jpeg-size" class="date" data-text="JPEG, {size}, quality {quality}" data-detail="Normal, {polygons} polygons"></span></div>
+</div>
+<div class="pair last">
+<div><canvas id="png" width="560" height="420"></canvas>
+<span id="png-size" class="date" data-text="Original as a PNG, {size}"></span></div>
+<div><table id="lowpoly-scores"></table></div>
+</div>
+
+<h3>2048 AI</h3>
+<p class="date">C++, Slurm (<a href="https://github.com/rudolf-blue/2048">code</a>)</p>
+<p>A machine learning project to maximize scores in 2048.</p>
+<p>It started as an optimization project where I was trying to make a CLI port of the game I had
+written run as fast as possible, and figured that the performance gains would be nice for this use
+case.</p>
+
+<p>The optimizations are based on
+<a href="https://stackoverflow.com/questions/22342854/what-is-the-optimal-algorithm-for-the-game-2048">nneonneo's
+answer on Stack Overflow</a>. The board is a 64-bit integer, with all 65,536 possible rows
+pre-computed when the program starts which allows a move to just result in 4 table lookups. After
+that the moves are made using expectimax with a neural network serving as the evaluation
+function.</p>
+
+<p>nneonneo's version scores boards with handwritten rules in the form of heuristics. I tried
+regular neural networks first, a small dense one and a few CNNs with up to 21 million parameters.
+The dense one was actually better at predicting how a game would score, but it was terrible at
+functioning as an evaluator for the chosen architecture, only averaging about 4,000 points while the
+hand-tuned heuristics got about 122,000. I believe this is mostly because the actual expectimax
+algorithm has to choose between boards that are only one move apart, and it didn't actually do a
+good job of telling those apart.</p>
+
+<p>I ended up using an n-tuple network, looking at 6 tiles at a time and got it averaging around
+423,000 on that test. This also helped with performance a lot since after it's trained it just
+functions as a big lookup table so it's pretty lightweight. It's trained with temporal difference
+learning on self-play games, mostly done in parallel on Palmetto. The final weights are about 2 GB
+so the version playing below is a smaller version.</p>
+
+<p>The best setup switches to a second network with 7 tile groups near the end of the game. The
+current build averages about 559,000 points, reaching the 32768 tile in 58% of games and reaching
+65536 in about 1 in 1000. I'm still working on this since it's noticeably below what it could get if
+played optimally, so I'm trying out some different architectures.</p>
+
+<p>Below is a live game, feel free to use the arrow keys to play yourself or hit "Q" to let the bot
+take over.</p>
+<div class="sliders">
+<label><b>Moves/sec</b> <input type="range" id="game-speed" min="0" max="10" step="0.5" value="8"> <span></span></label>
+</div>
+<pre id="game" class="terminal" tabindex="0"></pre>
+<noscript><img src="images/2048.gif" alt="the bot playing 2048 in a terminal"></noscript>
+
+<p><img src="images/2048-diagram.svg" width="805" height="265" class="plain" alt="diagram: self-play games train the network, and the network scores boards for the search that picks each move"></p>
+
+<h3>Black hole ray tracer</h3>
+<p class="date">Rust, WebGPU (<a href="https://github.com/rudolf-blue/blackhole-tui">code</a>)</p>
+<p>Draws a black hole with an accretion disk, taking advantage of GPU acceleration to do
+the heavily parallel physics calculations.</p>
+
+<p>Each pixel traces a ray backwards from the camera, using RK4 to integrate the null geodesics
+around a Schwarzschild (non-spinning) black hole. That takes up to 600 steps per ray. The rays are
+all independent, so it runs as a compute shader.</p>
+
+<p>The back of the disk shows up over the top of the black hole because of the lensing. One side is
+brighter from Doppler beaming. The disk itself is simplified: the brightness just drops off with
+distance, with some noise added for texture.</p>
+
+<p>I wrote it to run in the terminal, where braille characters give 8 dots per character instead of
+one pixel. It can also open in a normal window or save pictures and GIFs.</p>
+<canvas id="blackhole" width="600" height="432"></canvas>
+<noscript><img src="images/blackhole.gif" alt="black hole drawn with braille characters in a terminal"></noscript>
+<p class="date">This is the braille mode from the terminal version, drag it to move the camera.</p>
+
+<h3>Fourier drawings</h3>
+<p class="date">Rust, WebAssembly
+(<a href="https://github.com/rudolf-blue/fourier-trace">code</a>)</p>
+<p>This takes a picture and redraws it with epicycles (the spinning circles). It has to turn the
+picture into outlines first, so I used k-means to group it into a few colors and traced around each
+patch. The grouping is done in Oklab
+instead of RGB because it's closer to how people see color.</p>
+
+<p>The circles slider sets how many terms each outline gets,
+which is why everything looks like a blob if you turn it all the way down. The outlines are a little
+off even at the highest setting, so I fill in the real shape once each one is done.</p>
+
+<p>Feel free to try your own picture here too, logos and cartoons work better than photos.</p>
+<p><input type="file" id="fourier-file" accept="image/*" aria-label="picture for the Fourier drawing"> <span id="fourier-status" class="date"></span></p>
+<p><label>Circles <input type="range" id="circles" min="1" max="128" value="64"> <span></span></label></p>
+<p><label>Colors <input type="range" id="colors" min="2" max="32" value="12"> <span></span></label></p>
+<p><label>Speed <input type="range" id="speed" min="0.5" max="8" step="0.5" value="3"> <span></span></label></p>
+<canvas id="fourier" width="1120" height="753"></canvas>
+<p class="date">The Great Wave off Kanagawa by Hokusai. Click it to draw it again.</p>
+
+<h3>Contributing to kitty</h3>
+<p class="date">C, Python, Go
+(<a href="https://github.com/kovidgoyal/kitty/pulls?q=is%3Apr+author%3Arudolf-blue+is%3Amerged">my
+pull requests</a>)</p>
+<p>kitty is the terminal I use. I've had 5 pull requests merged into it, mostly bug fixes
+(memory leaks, crashes, Wayland drag and drop) and some
+<a href="https://github.com/kovidgoyal/kitty/pull/10631">performance work</a>:</p>
+<ul>
+  <li>pasting 96 MB went from 8.5 seconds to 2.4</li>
+  <li>changing the window height with 100,000 lines of scrollback went from about 85 ms to 30
+    ms</li>
+  <li>300,000 cells of combining characters went from 1.5 seconds to 90 ms</li>
+</ul>
+
+<h3>Hackathons</h3>
+<ul>
+  <li><b>Wildlife Tracker</b> (CUhackit 2024): I did the AWS backend for an iOS app that
+  logs animal sightings. We won 1st place for Best Use of AWS.
+  (<a href="https://github.com/rudolf-blue/Wildlife-Tracker">code</a>)</li>
+  <li><b>NASA Space Apps</b> (2025): our team of 6 made tools for looking at how blooming patterns
+    change around the world. I specifically trained a PyTorch model to find flower blooms from
+    satellite images and climate data, with a web dashboard for visualization. We won Best Mission
+    Concept.</li>
+</ul>
+
+<h2 id="work">Work</h2>
+<p><b>Honeywell</b>, Engineering Program Management Intern
+<span class="date">(May 2026 - Aug 2026)</span><br>
+I worked with the Technical Support team on how Entry into Service gets handled and reported. The
+main thing I developed was a pipeline from Databricks to Power BI that pulls several data sources
+together, taking reporting down from days to minutes. I also set up workflows from Databricks to
+Power Automate to get rid of some of the manual work and to help with historical accounting.</p>
+
+<p><b>First Quality</b>, Data Scientist Co-op
+<span class="date">(Jan 2025 - Aug 2025, Jan 2026 - May 2026)</span><br>
+I was here twice. The first time was mostly Power BI dashboards for the process engineers, machine
+operators and business unit leaders, along with validating KPIs and data pipelines using Power
+Automate and Python.</p>
+
+<p>When I came back I worked on Azure ML models that detect and correct bad process data,
+identifying corrupted data points with up to 96% accuracy. Training was handled per-asset to help
+improve accuracy and training performance. I set up automatic retraining with Microsoft Fabric and
+MLflow to keep them accurate as the data changes, using Spark to distribute the training to help
+deal with processing large amounts of data on the limited available compute.</p>
+
+<p><b>Clemson CCIT</b>, Customer Support Assistant
+<span class="date">(May 2024 - present)</span><br>
+I provide first-line technical support to students, faculty and alumni, and have resolved or
+escalated over 2,000 tickets. For larger infrastructure issues, I document the problem, escalate it
+to the appropriate team and follow up until it's fixed.</p>
+
+<p><b>Clemson Agricultural Service Lab</b>, Lab Technician Intern
+<span class="date">(Aug 2025 - Dec 2025)</span><br>
+I helped migrate the lab's database from Microsoft Access to MySQL and set up Power Automate flows
+that eliminated a lot of the manual data work. I also processed over 100 soil samples a day for pH
+and mineral testing, kept the records for them and prepared samples for heavy metal and protein
+analysis.</p>
+
+<p><b>Clemson University Genomics and Bioinformatics Facility</b>, Bioinformatics Intern
+<span class="date">(Aug 2024 - Dec 2024)</span><br>
+I installed, updated and maintained more than a dozen bioinformatics tools on a Rocky Linux HPC
+cluster used for genomics research. I also worked with researchers and staff to troubleshoot
+software, configuration and environment issues.</p>
+
+<p><b>CGI</b>, Software Development Intern
+<span class="date">(May 2024 - Aug 2024)</span><br>
+I made and published training modules in 360Learning that taught a client's employees how to use
+Salesforce, which raised engagement with the training by over 10%.</p>
+
+<footer>Last updated December 2026</footer>
+
+<script src="2048.js"></script>
+<script src="blackhole.js"></script>
+<script src="lowpoly-search.js"></script>
+<script src="lowpoly.js"></script>
+<script src="fourier.js"></script>
+</body>
+</html>
